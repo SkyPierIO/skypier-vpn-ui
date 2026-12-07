@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 
 // Components
 import WorldMap from "../components/WorldMap";
+import PeerGlobe from "../components/PeerGlobe";
 import CountryAccordion from "../components/CountryAccordion";
 import ActiveConnection from "../components/ActiveConnection";
 
@@ -30,6 +31,11 @@ import MenuItem from "@mui/material/MenuItem";
 import Chip from "@mui/material/Chip";
 import Drawer from "@mui/material/Drawer";
 import Skeleton from "@mui/material/Skeleton";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import MapIcon from "@mui/icons-material/Map";
+import PublicIcon from "@mui/icons-material/Public";
 import { styled, keyframes, Theme } from "@mui/material/styles";
 import { PublicLockV14 } from "@unlock-protocol/contracts";
 import networks from "@unlock-protocol/networks";
@@ -269,10 +275,43 @@ const geoCache: { [key: string]: PeerLocation } = {};
 const VPN_STATUS_POLL_MS = 5000;
 const NODES_POLL_MS = 20000;
 const PEER_STATUS_POLL_MS = 90000;
+const VIEW_MODE_STORAGE_KEY = "peers-view-mode";
+
+type ViewMode = "map" | "globe";
+
+const USER_LOCATION_STORAGE_KEY = "peers-user-location";
+
+type UserLocation = { latitude: number; longitude: number };
+
+const readSavedUserLocation = (): UserLocation | null => {
+  try {
+    return JSON.parse(localStorage.getItem(USER_LOCATION_STORAGE_KEY) || "null");
+  } catch {
+    return null;
+  }
+};
 
 const Peers = () => {
   const configuredNetworkID = sepolia.id;
   const { isConnected: isWalletConnected, address, connector } = useAccount();
+
+  const [viewMode, setViewMode] = useState<ViewMode>(() =>
+    localStorage.getItem(VIEW_MODE_STORAGE_KEY) === "globe" ? "globe" : "map"
+  );
+
+  const handleViewModeChange = (_: React.MouseEvent, mode: ViewMode | null) => {
+    // null means the active button was clicked again: keep the current view.
+    if (mode) {
+      setViewMode(mode);
+      localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
+    }
+  };
+
+  // On small screens the globe sits on top and the peer list below it.
+  const isSmallScreen = useMediaQuery((theme: Theme) =>
+    theme.breakpoints.down("md")
+  );
+  const isStacked = isSmallScreen && viewMode === "globe";
 
   // Search and filter states
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -302,30 +341,52 @@ const Peers = () => {
   const [nodesLoading, setNodesLoading] = useState(true);
   const [registryPeers, setRegistryPeers] = useState<NodeRegistryApiEntry[]>([]);
 
-  // User's current location
-  const [userLocation, setUserLocation] = useState<{
-    latitude: number;
-    longitude: number;
-  } | null>(null);
+  // User's own location, as last seen while the VPN was disconnected
+  const [userLocation, setUserLocation] = useState<UserLocation | null>(
+    readSavedUserLocation
+  );
+  const [isVpnStatusKnown, setIsVpnStatusKnown] = useState(false);
 
   const vpnStatusIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const peerStatusIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Fetch user's location
+  // Look up the user's location only while disconnected: through the tunnel,
+  // the lookup would return the remote node's location instead.
   useEffect(() => {
+    if (!isVpnStatusKnown || isVpnConnected) {
+      return;
+    }
+    let cancelled = false;
+
     const fetchUserLocation = async () => {
       try {
         const response = await fetch("http://ip-api.com/json/?fields=lat,lon");
         const data = await response.json();
+        // A connection may have started while the lookup was in flight.
+        const vpn = await http.get<VPNStatusResponse>("/status", {
+          timeout: 5000,
+        });
+        if (cancelled || vpn.data.status === "connected") {
+          return;
+        }
         if (data.lat && data.lon) {
-          setUserLocation({ latitude: data.lat, longitude: data.lon });
+          const location = { latitude: data.lat, longitude: data.lon };
+          setUserLocation(location);
+          localStorage.setItem(
+            USER_LOCATION_STORAGE_KEY,
+            JSON.stringify(location)
+          );
         }
       } catch (error) {
         console.error("Error fetching user location:", error);
       }
     };
     fetchUserLocation();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isVpnStatusKnown, isVpnConnected]);
 
   // Poll VPN status
   useEffect(() => {
@@ -335,6 +396,7 @@ const Peers = () => {
           timeout: 5000,
         });
         setIsVpnConnected(response.data.status === "connected");
+        setIsVpnStatusKnown(true);
         if (response.data.status === "connected" && response.data.peer_id) {
           setConnectedPeerId(response.data.peer_id);
         } else {
@@ -876,26 +938,67 @@ const Peers = () => {
         overflow: 'hidden',
       }}
     >
-      {/* Full-screen World Map Background */}
+      {/* Full-screen map or globe background */}
       <Box
         sx={{
           position: 'absolute',
-          top: 0,
+          top: isStacked ? 48 : 0,
           left: 0,
           width: '100%',
-          height: '100%',
+          height: isStacked ? 'calc(45% - 48px)' : '100%',
           zIndex: 0,
         }}
       >
-        <WorldMap
-          peers={peersWithLocation}
-          selectedPeerId={selectedPeerId}
-          connectedPeerId={connectedPeerId}
-          userLocation={userLocation}
-          onPeerSelect={handlePeerOpenDetails}
-          fullscreen
-        />
+        {viewMode === "globe" ? (
+          <PeerGlobe
+            peers={peersWithLocation}
+            selectedPeerId={selectedPeerId}
+            connectedPeerId={connectedPeerId}
+            userLocation={userLocation}
+            onPeerSelect={handlePeerOpenDetails}
+          />
+        ) : (
+          <WorldMap
+            peers={peersWithLocation}
+            selectedPeerId={selectedPeerId}
+            connectedPeerId={connectedPeerId}
+            userLocation={userLocation}
+            onPeerSelect={handlePeerOpenDetails}
+            fullscreen
+          />
+        )}
       </Box>
+
+      {/* View mode switch */}
+      <ToggleButtonGroup
+        value={viewMode}
+        exclusive
+        size="small"
+        onChange={handleViewModeChange}
+        aria-label="view mode"
+        sx={{
+          position: "absolute",
+          top: { xs: 8, sm: 16, md: 24 },
+          right: { xs: 8, sm: 16, md: 24 },
+          zIndex: 2,
+          bgcolor: "background.paper",
+          borderRadius: 999,
+          p: 0.5,
+          gap: 0.5,
+          "& .MuiToggleButtonGroup-grouped": {
+            border: 0,
+            borderRadius: "50%",
+            p: 1,
+          },
+        }}
+      >
+        <ToggleButton value="map" aria-label="map view" title="Map view">
+          <MapIcon fontSize="small" />
+        </ToggleButton>
+        <ToggleButton value="globe" aria-label="globe view" title="Globe view">
+          <PublicIcon fontSize="small" />
+        </ToggleButton>
+      </ToggleButtonGroup>
 
       {/* Floating Content Layer */}
       <Box
@@ -906,6 +1009,10 @@ const Peers = () => {
           height: '100%',
           p: { xs: 1, sm: 2, md: 3 },
           overflow: 'auto',
+          display: 'flex',
+          flexDirection: 'column',
+          // Keep children at their natural size and let this layer scroll.
+          '& > *': { flexShrink: 0 },
         }}
       >
         {/* Page Title */}
@@ -916,7 +1023,10 @@ const Peers = () => {
             mb: 2,
             color: 'white',
             textShadow: '0 2px 4px rgba(0,0,0,0.5)',
-            pointerEvents: 'auto',
+            // When stacked, the title block reserves the globe's area and
+            // must let drags through to it.
+            pointerEvents: isStacked ? 'none' : 'auto',
+            ...(isStacked && { height: '45%', mb: 0 }),
           }}
         >
           Explore Peers
@@ -938,6 +1048,14 @@ const Peers = () => {
           sx={{
             pointerEvents: "auto",
             width: { xs: "100%", sm: 400, md: 420 },
+            ...(isStacked && {
+              width: "100%",
+              // Fill the rest of the screen, scrolling the page if too short.
+              flex: "1 0 320px",
+              height: 320,
+              display: "flex",
+              flexDirection: "column",
+            }),
           }}
         >
         <Paper
@@ -945,6 +1063,7 @@ const Peers = () => {
           sx={{
             width: "100%",
             maxHeight: { xs: 'calc(100vh - 200px)', md: 'calc(100vh - 180px)' },
+            ...(isStacked && { flex: 1, minHeight: 0, maxHeight: "none" }),
             display: 'flex',
             flexDirection: 'column',
             borderRadius: "12px",
