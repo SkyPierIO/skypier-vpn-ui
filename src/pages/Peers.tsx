@@ -268,7 +268,7 @@ const formatUptime = (uptimeSeconds?: number): string => {
 const geoCache: { [key: string]: PeerLocation } = {};
 const VPN_STATUS_POLL_MS = 5000;
 const NODES_POLL_MS = 20000;
-const PEER_STATUS_POLL_MS = 120000;
+const PEER_STATUS_POLL_MS = 90000;
 
 const Peers = () => {
   const configuredNetworkID = sepolia.id;
