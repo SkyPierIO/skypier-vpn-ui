@@ -31,7 +31,6 @@ import TuneIcon from '@mui/icons-material/Tune';
 import ApiIcon from '@mui/icons-material/Api';
 import Brightness4Icon from '@mui/icons-material/Brightness4';
 import Brightness7Icon from '@mui/icons-material/Brightness7';
-import KeyIcon from '@mui/icons-material/Key';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
@@ -367,16 +366,6 @@ const Settings = () => {
                     onChange={(e) => handleConfigChange('nickname', e.target.value)}
                     fullWidth
                     helperText="A friendly name for your Skypier node"
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                  />
-                  <TextField
-                    label="Private Key"
-                    value={config.privateKey || ''}
-                    onChange={(e) => handleConfigChange('privateKey', e.target.value)}
-                    fullWidth
-                    type="password"
-                    helperText="Your node's private key — keep this secure!"
-                    slotProps={{ input: { sx: { fontFamily: 'monospace', borderRadius: 2 } } }}
                     sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
                   />
                 </Stack>
