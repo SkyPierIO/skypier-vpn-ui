@@ -20,6 +20,7 @@ import Brightness7Icon from "@mui/icons-material/Brightness7";
 import IpLocation from "./IpLocation";
 import ConnectWalletButton from "./ConnectWalletButton";
 import QuitButton from "./QuitButton";
+import { ACCENT_GRADIENT } from "../styles/surfaces";
 
 const NAV_ITEMS = [
   { label: "Dashboard", short: "Dashboard", to: "/Dashboard", Icon: InsightsIcon },
@@ -39,34 +40,50 @@ export const DOCK_HEIGHT = 68;
 export const RAIL_WIDTH = 72;
 export const RAIL_WIDTH_OPEN = 224;
 
-// The chrome stays dark/violet in both color modes so the white logo and
-// header controls remain readable on it.
-const glass = (theme: Theme) => ({
-  color: "#fff",
-  background:
-    theme.palette.mode === "dark"
+// Frosted glass: deep violet in dark mode, translucent white in light mode.
+const glass = (theme: Theme) => {
+  const dark = theme.palette.mode === "dark";
+  return {
+    color: dark ? "#fff" : "#352a63",
+    background: dark
       ? "linear-gradient(135deg, rgba(54,42,82,0.78), rgba(18,18,22,0.78))"
-      : "linear-gradient(135deg, rgba(115,85,185,0.92), rgba(72,58,146,0.92))",
-  backdropFilter: "blur(20px) saturate(160%)",
-  WebkitBackdropFilter: "blur(20px) saturate(160%)",
-  border: "1px solid rgba(255,255,255,0.12)",
-  boxShadow: "0 12px 32px -12px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)",
-});
+      : "linear-gradient(135deg, rgba(255,255,255,0.68), rgba(237,232,252,0.58))",
+    backdropFilter: "blur(20px) saturate(160%)",
+    WebkitBackdropFilter: "blur(20px) saturate(160%)",
+    border: `1px solid ${dark ? "rgba(255,255,255,0.12)" : "rgba(91,70,184,0.16)"}`,
+    boxShadow: dark
+      ? "0 12px 32px -12px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.08)"
+      : "0 12px 32px -16px rgba(72,58,146,0.35), inset 0 1px 0 rgba(255,255,255,0.8)",
+    // The IP, wallet and quit buttons are styled white; recolor them on light glass.
+    ...(!dark && {
+      "& .MuiFab-root.MuiFab-root": {
+        color: "#352a63",
+        borderColor: "rgba(91,70,184,0.18)",
+        backgroundColor: "rgba(91,70,184,0.07)",
+        "&:hover": { backgroundColor: "rgba(91,70,184,0.14)" },
+      },
+    }),
+  };
+};
 
-const activeFill = "linear-gradient(135deg, #8b6be0, #5b46b8)";
-
-const itemSx = (active: boolean) => ({
-  borderRadius: "16px",
-  fontFamily: "Roboto, Helvetica, Arial, sans-serif",
-  color: active ? "#fff" : "rgba(255,255,255,0.72)",
-  background: active ? activeFill : "transparent",
-  boxShadow: active ? "0 6px 18px -6px rgba(139,107,224,0.9)" : "none",
-  transition: "background-color 180ms, color 180ms, transform 120ms",
-  "&:hover": { color: "#fff", backgroundColor: "rgba(255,255,255,0.08)" },
-  "&:active": { transform: "scale(0.96)" },
-  "&.Mui-focusVisible": { outline: "2px solid #c9b8ff", outlineOffset: 2 },
-  "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-});
+const itemSx = (active: boolean) => (theme: Theme) => {
+  const dark = theme.palette.mode === "dark";
+  return {
+    borderRadius: "16px",
+    fontFamily: "Roboto, Helvetica, Arial, sans-serif",
+    color: active ? "#fff" : dark ? "rgba(255,255,255,0.72)" : "#554a80",
+    background: active ? ACCENT_GRADIENT : "transparent",
+    boxShadow: active ? "0 6px 18px -6px rgba(139,107,224,0.9)" : "none",
+    transition: "background-color 180ms, color 180ms, transform 120ms",
+    "&:hover": {
+      color: active ? "#fff" : dark ? "#fff" : "#2b2154",
+      backgroundColor: dark ? "rgba(255,255,255,0.08)" : "rgba(91,70,184,0.1)",
+    },
+    "&:active": { transform: "scale(0.96)" },
+    "&.Mui-focusVisible": { outline: `2px solid ${dark ? "#c9b8ff" : "#5b46b8"}`, outlineOffset: 2 },
+    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+  };
+};
 
 function useActivePath() {
   const { pathname } = useLocation();
@@ -111,7 +128,7 @@ export function TopBar({ onToggleColorMode }: { onToggleColorMode: () => void })
             color="inherit"
             aria-label={dark ? "switch to light mode" : "switch to dark mode"}
             onClick={onToggleColorMode}
-            sx={{ width: 44, height: 44, border: "1px solid rgba(255,255,255,0.1)" }}
+            sx={{ width: 44, height: 44, border: "1px solid", borderColor: dark ? "rgba(255,255,255,0.1)" : "rgba(91,70,184,0.18)" }}
           >
             {dark ? <Brightness7Icon /> : <Brightness4Icon />}
           </IconButton>
@@ -164,7 +181,7 @@ export function SideRail({ open, onToggle }: { open: boolean; onToggle: () => vo
         onClick={onToggle}
         aria-label={open ? "collapse menu" : "expand menu"}
         aria-expanded={open}
-        sx={{ ...itemSx(false), ...row }}
+        sx={[itemSx(false), { ...row }]}
       >
         {open ? <MenuOpenIcon /> : <MenuIcon />}
       </ButtonBase>
@@ -175,7 +192,7 @@ export function SideRail({ open, onToggle }: { open: boolean; onToggle: () => vo
             to={to}
             aria-label={label}
             aria-current={active === to ? "page" : undefined}
-            sx={{ ...itemSx(active === to), ...row, ...(to === "/Settings" && { mt: 1.5 }) }}
+            sx={[itemSx(active === to), { ...row, ...(to === "/Settings" && { mt: 1.5 }) }]}
           >
             <Icon />
             <Box component="span" sx={{ fontSize: 14, fontWeight: 600, opacity: open ? 1 : 0, transition: "opacity 160ms" }}>
@@ -234,7 +251,7 @@ export function BottomDock() {
             to={to}
             aria-label={label}
             aria-current={active === to ? "page" : undefined}
-            sx={{ ...itemSx(active === to), ...tab }}
+            sx={[itemSx(active === to), { ...tab }]}
           >
             <Icon fontSize="small" />
             {short}
@@ -244,7 +261,7 @@ export function BottomDock() {
           onClick={() => setMoreOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={moreOpen}
-          sx={{ ...itemSx(moreActive), ...tab }}
+          sx={[itemSx(moreActive), { ...tab }]}
         >
           <MoreHorizIcon fontSize="small" />
           More
@@ -265,6 +282,8 @@ export function BottomDock() {
               borderRadius: "26px",
               p: 1.5,
               gap: 0.5,
+              // Over the dimmed backdrop, light glass would read as grey.
+              ...(theme.palette.mode === "light" && { background: "rgba(255,255,255,0.95)" }),
             },
           },
         }}
@@ -276,7 +295,7 @@ export function BottomDock() {
             to={to}
             onClick={() => setMoreOpen(false)}
             aria-current={active === to ? "page" : undefined}
-            sx={{ ...itemSx(active === to), height: 52, flexShrink: 0, justifyContent: "flex-start", gap: 1.5, px: 2, fontWeight: 600 }}
+            sx={[itemSx(active === to), { height: 52, flexShrink: 0, justifyContent: "flex-start", gap: 1.5, px: 2, fontWeight: 600 }]}
           >
             <Icon />
             {label}

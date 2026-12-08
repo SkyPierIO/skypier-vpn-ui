@@ -43,8 +43,8 @@ const WorldMap = ({ peers, selectedPeerId, connectedPeerId, userLocation, onPeer
 
   // Theme colors - using emerald green (#10b981, #059669) consistent with Dashboard
   const isDark = theme.palette.mode === 'dark';
-  const landColor = isDark ? '#374151' : '#c8d3e2';
-  const borderColor = isDark ? '#000000ff' : '#64748b';
+  const landColor = isDark ? '#2f2c3d' : '#d5d4dd';
+  const borderColor = isDark ? '#464258' : '#b4b2c1';
   const oceanColor = 'transparent';
   const markerColor = '#10b981';
   const selectedMarkerColor = '#059669';

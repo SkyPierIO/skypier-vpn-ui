@@ -42,10 +42,12 @@ import networks from "@unlock-protocol/networks";
 import { Paywall } from "@unlock-protocol/paywall";
 import { useAccount, useReadContract } from "wagmi";
 import { sepolia } from "viem/chains";
-import ConnectWalletButton from "../components/ConnectWalletButton";
+import { ConnectGate, PurchaseGate } from "../components/MembershipGates";
 import UtilityCard from "../components/UtilityCard";
 import ReactCountryFlag from "react-country-flag";
 import jazzicon from "@metamask/jazzicon";
+
+import { RADIUS, ACCENT_GRADIENT, surface } from "../styles/surfaces";
 
 // Axios
 import http from "../http.common";
@@ -55,9 +57,9 @@ import { lookup } from "ipfs-geoip";
 
 const LOCK = "0xFd25695782703df36CACF94c41306b3DB605Dc90";
 
-const Item = styled(Paper)(({ theme }: { theme: any }) => ({
-  backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
+const Item = styled(Paper)(({ theme }) => ({
   ...theme.typography.body2,
+  ...surface(theme),
   padding: theme.spacing(1),
   textAlign: "center",
   color: theme.palette.text.secondary,
@@ -93,7 +95,7 @@ const AIHaloContainer = styled(Box, {
   shouldForwardProp: (prop) => prop !== "active",
 })<{ active?: boolean }>(({ active }) => ({
   position: "relative",
-  borderRadius: "14px",
+  borderRadius: "28px",
   padding: active ? "2px" : "0",
   overflow: active ? "hidden" : "visible",
   transition: "box-shadow 0.5s ease",
@@ -891,11 +893,20 @@ const Peers = () => {
   }
 
   if (!isWalletConnected) {
-    return <Connect />;
+    return <ConnectGate />;
   }
 
   if (!isMember) {
-    return <Checkout network={configuredNetworkID} connector={connector} />;
+    const checkout = async () => {
+      const paywall = new Paywall(networks);
+      const provider = await connector!.getProvider();
+      paywall.connect(provider as any);
+      paywall.loadCheckoutModal({
+        locks: { [LOCK]: { network: configuredNetworkID } },
+        pessimistic: true,
+      });
+    };
+    return <PurchaseGate onPurchase={checkout} />;
   }
 
   return nodesLoading ? (
@@ -912,11 +923,11 @@ const Peers = () => {
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          minHeight: '90vh',
+          minHeight: 'calc(100dvh - var(--shell-top) - var(--shell-bottom))',
         }}
       >
         <AIHaloContainer active>
-          <Item sx={{ borderRadius: "12px" }}>
+          <Item>
             <Stack sx={{ alignItems: 'center', gap: 2, mt: 4, mb: 4 }}>
               <Typography variant="h6" sx={{ mb: 2 }}>
                 Loading...
@@ -936,7 +947,7 @@ const Peers = () => {
         width: '100%',
         height: 'calc(100dvh - var(--shell-top) - var(--shell-bottom))',
         overflow: 'hidden',
-        borderRadius: '26px',
+        borderRadius: RADIUS,
       }}
     >
       {/* Full-screen map or globe background */}
@@ -977,13 +988,12 @@ const Peers = () => {
         size="small"
         onChange={handleViewModeChange}
         aria-label="view mode"
-        sx={{
+        sx={[surface, {
           position: "absolute",
           top: { xs: 8, sm: 16, md: 24 },
           right: { xs: 8, sm: 16, md: 24 },
           zIndex: 2,
-          bgcolor: "background.paper",
-          borderRadius: 999,
+          borderRadius: "999px",
           p: 0.5,
           gap: 0.5,
           "& .MuiToggleButtonGroup-grouped": {
@@ -991,7 +1001,11 @@ const Peers = () => {
             borderRadius: "50%",
             p: 1,
           },
-        }}
+          "& .MuiToggleButton-root.Mui-selected, & .MuiToggleButton-root.Mui-selected:hover": {
+            background: ACCENT_GRADIENT,
+            color: "#fff",
+          },
+        }]}
       >
         <ToggleButton value="map" aria-label="map view" title="Map view">
           <MapIcon fontSize="small" />
@@ -1022,8 +1036,8 @@ const Peers = () => {
           sx={{
             fontSize: { xs: "1.5rem", sm: "2rem", md: "2.125rem" },
             mb: 2,
-            color: 'white',
-            textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+            fontWeight: 700,
+            color: 'text.primary',
             // When stacked, the title block reserves the globe's area and
             // must let drags through to it.
             pointerEvents: isStacked ? 'none' : 'auto',
@@ -1060,21 +1074,15 @@ const Peers = () => {
           }}
         >
         <Paper
-          elevation={8}
-          sx={{
+          elevation={0}
+          sx={[surface, {
             width: "100%",
             maxHeight: { xs: 'calc(100dvh - var(--shell-top) - var(--shell-bottom) - 136px)', md: 'calc(100dvh - var(--shell-top) - var(--shell-bottom) - 116px)' },
             ...(isStacked && { flex: 1, minHeight: 0, maxHeight: "none" }),
             display: 'flex',
             flexDirection: 'column',
-            borderRadius: "12px",
             overflow: 'hidden',
-            backdropFilter: 'blur(10px)',
-            bgcolor: (theme) =>
-              theme.palette.mode === 'dark'
-                ? 'rgba(23, 24, 27, 0.95)'
-                : 'rgba(255, 255, 255, 0.95)',
-          }}
+          }]}
         >
           {/* Panel Header */}
           <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
@@ -1090,6 +1098,10 @@ const Peers = () => {
                 width: "100%",
                 border: 1,
                 borderColor: "divider",
+                borderRadius: "999px",
+                bgcolor: "action.hover",
+                backgroundImage: "none",
+                "&:focus-within": { borderColor: "#8b6be0" },
               }}
             >
             <IconButton
@@ -1243,7 +1255,7 @@ const Peers = () => {
             {isGeoLoading && peersByCountry.length === 0 && (
               <Stack spacing={1}>
                 {[1, 2, 3, 4, 5].map((i) => (
-                  <Paper key={i} sx={{ p: 0, overflow: "hidden" }}>
+                  <Paper key={i} elevation={0} sx={{ p: 0, overflow: "hidden", borderRadius: "18px", bgcolor: "action.hover" }}>
                     <Box sx={{ display: "flex", alignItems: "center", p: 1.5 }}>
                       <Skeleton variant="circular" width={24} height={24} sx={{ mr: 1.5 }} />
                       <Skeleton variant="text" width={120} height={28} />
@@ -1260,7 +1272,7 @@ const Peers = () => {
             )}
 
             {peersByCountry.length === 0 && !isGeoLoading ? (
-              <Paper sx={{ p: 4, textAlign: "center" }}>
+              <Paper elevation={0} sx={{ p: 4, textAlign: "center", borderRadius: "18px", bgcolor: "action.hover" }}>
                 <Typography variant="h6" color="text.secondary" gutterBottom>
                   No peers found
                 </Typography>
@@ -1296,27 +1308,19 @@ const Peers = () => {
         onClose={handleDrawerClose}
         slotProps={{
           paper: {
-            sx: {
-              width: { xs: "100%", md: "min(860px, calc(100vw - 64px))" },
+            sx: [surface, {
+              width: { xs: "calc(100% - 24px)", md: "min(860px, calc(100vw - 64px))" },
               maxHeight: "70vh",
-              left: { xs: 0, md: "50%" },
-              right: { xs: 0, md: "auto" },
-              transform: { xs: "none", md: "translateX(-50%)" },
-              mb: { xs: 0, md: 2 },
-              borderTopLeftRadius: { xs: 16, md: 18 },
-              borderTopRightRadius: { xs: 16, md: 18 },
-              borderBottomLeftRadius: { xs: 0, md: 18 },
-              borderBottomRightRadius: { xs: 0, md: 18 },
-              border: 1,
-              borderColor: "divider",
-              backdropFilter: "blur(12px)",
-              bgcolor: (theme: Theme) =>
-                theme.palette.mode === "dark"
-                  ? "rgba(23, 24, 27, 0.94)"
-                  : "rgba(255, 255, 255, 0.94)",
-              backgroundImage: "none",
+              left: { xs: 12, md: "50%" },
+              right: "auto",
+              bottom: "max(12px, env(safe-area-inset-bottom))",
+              // "translate" leaves "transform" free for the slide animation.
+              translate: { md: "-50% 0" },
               overflow: "hidden",
-            },
+              // Nearly opaque: it sits on a dimmed backdrop.
+              bgcolor: (theme: Theme) =>
+                theme.palette.mode === "dark" ? "rgba(24, 21, 34, 0.96)" : "rgba(255, 255, 255, 0.98)",
+            }],
           },
         }}
       >
@@ -1469,115 +1473,3 @@ const Peers = () => {
 };
 
 export default Peers;
-
-const Connect = () => {
-  return (
-    <section>
-      <p className="mb-4">
-        To continue using the app you need to have a valid membership!
-      </p>
-      <ConnectWalletButton />
-    </section>
-  );
-};
-
-const Checkout = ({
-  network,
-  connector,
-}: {
-  network: number;
-  connector: any;
-}) => {
-  const checkout = async () => {
-    const paywall = new Paywall(networks);
-    const provider = await connector!.getProvider();
-    paywall.connect(provider);
-    paywall.loadCheckoutModal({
-      locks: {
-        [LOCK]: {
-          network: network,
-        },
-      },
-      pessimistic: true,
-    });
-  };
-
-  const CheckoutItem = styled(Paper)(({ theme }) => ({
-    backgroundColor: theme.palette.mode === "dark" ? "#1A2027" : "#fff",
-    ...theme.typography.body2,
-    padding: theme.spacing(3),
-    textAlign: "center",
-    color: theme.palette.text.secondary,
-    flexGrow: 1,
-    maxWidth: 550,
-    minHeight: "20vh",
-    [theme.breakpoints.down("sm")]: {
-      padding: theme.spacing(2),
-    },
-  }));
-
-  return (
-    <section>
-      <Container
-        maxWidth="xl"
-        sx={{
-          textAlign: "center",
-          px: { xs: 1, sm: 2, md: 3 },
-          py: { xs: 2, sm: 3 },
-        }}
-      >
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: '90vh',
-          }}
-        >
-          <CheckoutItem>
-            <Stack
-              sx={{
-                alignItems: 'center',
-                gap: 2,
-                mt: { xs: 2, sm: 4 },
-                mb: { xs: 2, sm: 4 },
-              }}
-            >
-              <Typography
-                variant="h4"
-                sx={{ mb: 2, fontSize: { xs: "1.5rem", sm: "2rem", md: "2.125rem" } }}
-              >
-                Before accessing our service...
-              </Typography>
-              <Typography
-                variant="subtitle1"
-                sx={{ fontSize: { xs: "0.9rem", sm: "1rem" } }}
-              >
-                You currently don't have a membership!
-              </Typography>
-              <Typography
-                variant="subtitle1"
-                sx={{ fontSize: { xs: "0.9rem", sm: "1rem" } }}
-              >
-                To be able to connect to a peer, you need to purchase a Skypier
-                subscription.
-              </Typography>
-              <Button
-                variant="outlined"
-                onClick={() => checkout()}
-                sx={{
-                  mt: 2,
-                  px: { xs: 2, sm: 4 },
-                  py: { xs: 1, sm: 2 },
-                  fontSize: { xs: "0.875rem", sm: "1rem" },
-                }}
-              >
-                Purchase subscription!
-              </Button>
-            </Stack>
-          </CheckoutItem>
-        </Box>
-      </Container>
-    </section>
-  );
-};

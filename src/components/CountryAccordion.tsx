@@ -16,6 +16,7 @@ import StarBorderOutlinedIcon from '@mui/icons-material/StarBorderOutlined';
 import StarIcon from '@mui/icons-material/Star';
 import ReactCountryFlag from 'react-country-flag';
 import jazzicon from '@metamask/jazzicon';
+import { RADIUS_INNER, tile } from '../styles/surfaces';
 
 interface PeerInfo {
   peerId: string;
@@ -189,7 +190,7 @@ const PeerRow = ({
         alignItems: 'center',
         gap: 1.5,
         p: 1.5,
-        borderRadius: 1,
+        borderRadius: '14px',
         cursor: 'pointer',
         bgcolor: isSelected ? 'action.selected' : isConnected ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
         border: isConnected ? '1px solid' : '1px solid transparent',
@@ -335,12 +336,15 @@ const CountryAccordion = ({
   return (
     <Accordion 
       disableGutters
-      sx={{
-        bgcolor: 'background.paper',
+      elevation={0}
+      sx={[tile, {
+        backgroundImage: 'none',
+        overflow: 'hidden',
         '&:before': { display: 'none' },
-        boxShadow: 1,
+        // Accordion rounds only its outer edges by default.
+        '&:first-of-type, &:last-of-type': { borderRadius: RADIUS_INNER },
         '&:not(:last-child)': { mb: 1 },
-      }}
+      }]}
     >
       <AccordionSummary
         expandIcon={<ExpandMoreIcon />}

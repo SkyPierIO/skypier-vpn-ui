@@ -24,6 +24,8 @@ import PingIcon from '@mui/icons-material/NetworkPing';
 import ReactCountryFlag from "react-country-flag";
 import jazzicon from '@metamask/jazzicon';
 
+import { surface } from "../styles/surfaces";
+
 // Axios
 import http from "../http.common";
 import { lookup } from 'ipfs-geoip';
@@ -273,8 +275,8 @@ const SavedPeers = () => {
     <Container 
       maxWidth="xl"
       sx={{ 
-        px: { xs: 1, sm: 2, md: 3 },
-        py: { xs: 2, sm: 3 }
+        px: { xs: 0, sm: 1, md: 2 },
+        py: { xs: 1, sm: 2 }
       }}
     >
       <Stack
@@ -291,7 +293,8 @@ const SavedPeers = () => {
             variant="h4" 
             color="text.primary"
             sx={{ 
-              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' },
+              fontWeight: 700,
+              fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2rem' },
               display: 'flex',
               alignItems: 'center',
               gap: 1
@@ -317,11 +320,8 @@ const SavedPeers = () => {
 
       {savedPeers.length === 0 ? (
         <Paper 
-          sx={{ 
-            p: 8, 
-            textAlign: 'center',
-            bgcolor: 'background.default'
-          }}
+          elevation={0}
+          sx={[surface, { p: { xs: 4, sm: 8 }, textAlign: 'center' }]}
         >
           <StarIcon sx={{ fontSize: 64, color: 'text.disabled', mb: 2 }} />
           <Typography variant="h6" color="text.secondary" gutterBottom>
@@ -334,13 +334,33 @@ const SavedPeers = () => {
       ) : (
         <TableContainer 
           component={Paper} 
-          sx={{ 
-            boxShadow: 2,
-            borderRadius: 2,
-            overflow: 'hidden'
-          }}
+          elevation={0}
+          sx={[surface, { overflowX: 'auto' }]}
         >
-          <Table sx={{ minWidth: { xs: 300, sm: 650 } }}>
+          <Table
+            sx={(theme) => ({
+              minWidth: { sm: 650 },
+              // Phones: each row stacks into a card so the actions stay on screen.
+              [theme.breakpoints.down('sm')]: {
+                display: 'block',
+                '& thead': { display: 'none' },
+                '& tbody': { display: 'block' },
+                '& tbody tr': {
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  p: 1,
+                  borderBottom: `1px solid ${theme.palette.divider}`,
+                },
+                '& tbody tr:last-child': { borderBottom: 0 },
+                '& tbody td': { border: 0, p: 1 },
+                '& tbody td:nth-of-type(-n+2)': { width: '100%' },
+                // "Last checked" is dropped to save room.
+                '& tbody td:nth-of-type(4)': { display: 'none' },
+              },
+            })}
+          >
             <TableHead>
               <TableRow sx={{ bgcolor: 'action.hover' }}>
                 <TableCell sx={{ fontWeight: 700, fontSize: '0.875rem' }}>
@@ -423,7 +443,7 @@ const SavedPeers = () => {
                             sx={{ 
                               fontFamily: 'monospace',
                               fontSize: '0.8rem',
-                              color: '#5df',
+                              color: 'primary.main',
                               cursor: 'pointer'
                             }}
                           >

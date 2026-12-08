@@ -77,6 +77,14 @@ export default function App() {
       createTheme({
         palette: {
           mode,
+          primary: { main: mode === "dark" ? "#a78bfa" : "#5b46b8" },
+        },
+        components: {
+          MuiButton: { styleOverrides: { root: { borderRadius: 999, textTransform: "none", fontWeight: 600 } } },
+          MuiOutlinedInput: { styleOverrides: { root: { borderRadius: 18 } } },
+          MuiAlert: { styleOverrides: { root: { borderRadius: 18 } } },
+          MuiDialog: { styleOverrides: { paper: { borderRadius: 26 } } },
+          MuiMenu: { styleOverrides: { paper: { borderRadius: 18 } } },
         },
       }),
     [mode],

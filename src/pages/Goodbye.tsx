@@ -19,7 +19,7 @@ const Goodbye = () => {
           Thank you for using Skypier.
           Please come back soon.
         </Typography>
-        <Stack direction="row" spacing={2} sx={{justifyContent: "center"}}>
+        <Stack direction="row" useFlexGap spacing={1.5} sx={{ justifyContent: "center", flexWrap: "wrap" }}>
           <Button href="https://x.com/SkypierIO" target='blank' variant='outlined' startIcon={<XIcon />}>
             Twitter/X
           </Button>
@@ -35,11 +35,7 @@ const Goodbye = () => {
   }
 
   return (
-    <div>
-      <Typography variant="h4" gutterBottom color="text.primary">
-        <UtilityCard title="👋 Goodbye!" content={c()}></UtilityCard>
-      </Typography>
-    </div>
+    <UtilityCard title="👋 Goodbye!" content={c()}></UtilityCard>
   );
 };
 export default Goodbye;

@@ -36,6 +36,7 @@ import DevicesIcon from '@mui/icons-material/Devices';
 import VpnKeyIcon from '@mui/icons-material/VpnKey';
 
 // Components & Services
+import { RADIUS, RADIUS_INNER, surface, tile } from '../styles/surfaces';
 import Bandwidth from '../components/Bandwidth';
 import PeerWorldMap from '../components/PeerWorldMap';
 import http from '../http.common';
@@ -144,12 +145,16 @@ const Dashboard: React.FC = () => {
       sx={{
         background: isConnected
           ? `linear-gradient(135deg, ${alpha('#10b981', 0.9)} 0%, ${alpha('#059669', 0.95)} 100%)`
-          : `linear-gradient(135deg, ${alpha('#6366f1', 0.9)} 0%, ${alpha('#4f46e5', 0.95)} 100%)`,
+          : `linear-gradient(135deg, ${alpha('#8b6be0', 0.95)} 0%, ${alpha('#483a92', 0.95)} 100%)`,
         color: 'white',
-        borderRadius: 4,
+        borderRadius: RADIUS,
+        border: '1px solid rgba(255,255,255,0.14)',
+        boxShadow: `0 24px 48px -24px ${isConnected ? '#059669' : '#8b6be0'}`,
         position: 'relative',
         overflow: 'hidden',
-        minHeight: { xs: 280, md: 320 },
+        minHeight: { xs: 240, md: 220 },
+        display: 'flex',
+        alignItems: 'center',
       }}
     >
       {/* Decorative circles */}
@@ -176,7 +181,7 @@ const Dashboard: React.FC = () => {
         }}
       />
 
-      <CardContent sx={{ position: 'relative', zIndex: 1, p: { xs: 3, md: 4 } }}>
+      <CardContent sx={{ position: 'relative', zIndex: 1, width: '100%', p: { xs: 3, md: 4 } }}>
         <Grid container spacing={3} sx={{ alignItems: 'center' }}>
           <Grid size={{ xs: 12, md: 7 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -274,14 +279,14 @@ const Dashboard: React.FC = () => {
                 size="large"
                 onClick={isConnected ? handleDisconnect : () => window.location.href = '/Explore_peers'}
                 disabled={connecting}
-                startIcon={connecting ? <CircularProgress size={20} sx={{ color: isConnected ? '#059669' : '#4f46e5' }} /> : <PowerSettingsNewIcon />}
+                startIcon={connecting ? <CircularProgress size={20} sx={{ color: isConnected ? '#059669' : '#5b46b8' }} /> : <PowerSettingsNewIcon />}
                 sx={{
                   bgcolor: 'white',
-                  color: isConnected ? '#059669' : '#4f46e5',
+                  color: isConnected ? '#059669' : '#5b46b8',
                   fontWeight: 700,
                   px: 4,
                   py: 1.5,
-                  borderRadius: 3,
+                  borderRadius: '999px',
                   fontSize: { xs: '0.9rem', md: '1rem' },
                   '&:hover': {
                     bgcolor: alpha('#fff', 0.9),
@@ -317,7 +322,7 @@ const Dashboard: React.FC = () => {
     subtitle?: string;
     color: string;
   }) => (
-    <Card sx={{ borderRadius: 3, height: '100%' }}>
+    <Card sx={[surface, { height: '100%' }]}>
       <CardContent sx={{ p: { xs: 2, md: 3 } }}>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Box>
@@ -350,7 +355,7 @@ const Dashboard: React.FC = () => {
 
   // Node Info Card
   const NodeInfoCard = () => (
-    <Card sx={{ borderRadius: 3, height: '100%' }}>
+    <Card sx={[surface, { height: '100%' }]}>
       <CardContent sx={{ p: { xs: 2, md: 3 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
@@ -402,7 +407,7 @@ const Dashboard: React.FC = () => {
 
             <Grid container spacing={2}>
               <Grid size={{ xs: 6 }}>
-                <Box sx={{ textAlign: 'center', p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
+                <Box sx={[tile, { textAlign: 'center', p: 1.5 }]}>
                   <DevicesIcon sx={{ color: 'text.secondary', mb: 0.5 }} />
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                     Platform
@@ -413,7 +418,7 @@ const Dashboard: React.FC = () => {
                 </Box>
               </Grid>
               <Grid size={{ xs: 6 }}>
-                <Box sx={{ textAlign: 'center', p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
+                <Box sx={[tile, { textAlign: 'center', p: 1.5 }]}>
                   <DataUsageIcon sx={{ color: 'text.secondary', mb: 0.5 }} />
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                     Version
@@ -432,16 +437,16 @@ const Dashboard: React.FC = () => {
 
   // Network Stats Card
   const NetworkStatsCard = () => (
-    <Card sx={{ borderRadius: 3, height: '100%' }}>
+    <Card sx={[surface, { height: '100%' }]}>
       <CardContent sx={{ p: { xs: 2, md: 3 } }}>
         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
           P2P Network
         </Typography>
 
-        <Grid container spacing={2}>
+        <Grid container spacing={1}>
           <Grid size={{ xs: 4 }}>
-            <Box sx={{ textAlign: 'center' }}>
-              <Typography variant="h4" sx={{ fontWeight: 700, color: '#6366f1' }}>
+            <Box sx={[tile, { textAlign: 'center', py: 2 }]}>
+              <Typography variant="h4" sx={{ fontWeight: 700, color: '#8b6be0' }}>
                 {peerCount?.connected_peers_count ?? '-'}
               </Typography>
               <Typography variant="caption" color="text.secondary">
@@ -450,7 +455,7 @@ const Dashboard: React.FC = () => {
             </Box>
           </Grid>
           <Grid size={{ xs: 4 }}>
-            <Box sx={{ textAlign: 'center' }}>
+            <Box sx={[tile, { textAlign: 'center', py: 2 }]}>
               <Typography variant="h4" sx={{ fontWeight: 700, color: '#10b981' }}>
                 {peerCount?.routing_table_peers ?? '-'}
               </Typography>
@@ -460,7 +465,7 @@ const Dashboard: React.FC = () => {
             </Box>
           </Grid>
           <Grid size={{ xs: 4 }}>
-            <Box sx={{ textAlign: 'center' }}>
+            <Box sx={[tile, { textAlign: 'center', py: 2 }]}>
               <Typography variant="h4" sx={{ fontWeight: 700, color: '#f6547d' }}>
                 {peerCount?.active_vpn_connections ?? '-'}
               </Typography>
@@ -484,8 +489,8 @@ const Dashboard: React.FC = () => {
       maxWidth="xl"
       sx={{
         width: '100%',
-        px: { xs: 2, sm: 3, md: 4 },
-        py: { xs: 2, sm: 3, md: 4 },
+        px: { xs: 0, sm: 1, md: 2 },
+        py: { xs: 1, sm: 2 },
       }}
     >
       {/* Header */}
@@ -567,7 +572,7 @@ const Dashboard: React.FC = () => {
 
         {/* Quick Actions */}
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card sx={{ borderRadius: 3, height: '100%' }}>
+          <Card sx={[surface, { height: '100%' }]}>
             <CardContent sx={{ p: { xs: 2, md: 3 } }}>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
                 Quick Actions
@@ -579,8 +584,8 @@ const Dashboard: React.FC = () => {
                     icon: <PublicIcon />,
                     label: 'Browse Peers',
                     description: 'Discover available nodes',
-                    color: '#6366f1',
-                    gradient: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                    color: '#8b6be0',
+                    gradient: 'linear-gradient(135deg, #8b6be0 0%, #5b46b8 100%)',
                   },
                   {
                     href: '/Saved_peers',
@@ -609,7 +614,7 @@ const Dashboard: React.FC = () => {
                       gap: 2,
                       px: 2,
                       py: 1.5,
-                      borderRadius: 2.5,
+                      borderRadius: RADIUS_INNER,
                       textDecoration: 'none',
                       position: 'relative',
                       overflow: 'hidden',
@@ -698,7 +703,7 @@ const Dashboard: React.FC = () => {
         {/* Bandwidth Chart - Full width when connected */}
         {isConnected && (
           <Grid size={{ xs: 12 }}>
-            <Card sx={{ borderRadius: 3 }}>
+            <Card sx={surface}>
               <CardContent sx={{ p: { xs: 2, md: 3 } }}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
                   Bandwidth Monitor
