@@ -12,8 +12,42 @@ export interface PeerLocation {
 // Shared cache for geoip lookups across components
 const geoIPCache: { [key: string]: PeerLocation } = {};
 
-// IPFS gateways for geoip lookup
-const GATEWAYS = ['https://ipfs.io', 'https://dweb.link'];
+// IPFS gateways serving the geoip database, tried in order
+const GATEWAYS = [
+  'https://ipfs.filebase.io',
+  'https://gateway.pinata.cloud',
+  'https://ipfs.io',
+];
+const GATEWAY_TIMEOUT_MS = 8000;
+
+// ipfs-geoip gives up after the first gateway of a list fails, so we pass it
+// this block fetcher instead
+async function fetchBlock(cid: { toString(): string }): Promise<Uint8Array> {
+  let lastError: unknown;
+  for (const gateway of GATEWAYS) {
+    try {
+      const response = await fetch(`${gateway}/ipfs/${cid.toString()}?format=raw`, {
+        headers: { Accept: 'application/vnd.ipld.raw' },
+        cache: 'force-cache',
+        signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        throw new Error(`${gateway} returned HTTP ${response.status}`);
+      }
+      return new Uint8Array(await response.arrayBuffer());
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
+}
+
+/**
+ * Look up the geolocation of an IP address
+ */
+export function lookupIp(ip: string) {
+  return lookup(fetchBlock, ip);
+}
 
 /**
  * Get the location for a peer by its ID
@@ -36,7 +70,7 @@ export async function getPeerLocation(peerId: string): Promise<PeerLocation | nu
     const ip = response.data[0];
     
     // Lookup geolocation using ipfs-geoip
-    const result = await lookup(GATEWAYS, ip);
+    const result = await lookupIp(ip);
     
     if (!result) {
       return null;

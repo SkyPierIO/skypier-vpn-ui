@@ -53,7 +53,7 @@ import { RADIUS, ACCENT_GRADIENT, surface } from "../styles/surfaces";
 import http from "../http.common";
 
 // GeoIP
-import { lookup } from "ipfs-geoip";
+import { lookupIp } from "../services/geoip.service";
 
 const LOCK = "0xFd25695782703df36CACF94c41306b3DB605Dc90";
 
@@ -521,8 +521,7 @@ const Peers = () => {
       const response = await http.get(`/peer/${peerId}/info`, { timeout: 5000 });
       if (response.status === 200 && response.data.length >= 1) {
         const ip = response.data[0];
-        const gateways = ["https://ipfs.io", "https://dweb.link"];
-        const result = await lookup(gateways, ip);
+        const result = await lookupIp(ip);
 
         if (result && result.country_name && result.country_code) {
           const peerLocation: PeerLocation = {
