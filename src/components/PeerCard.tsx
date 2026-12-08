@@ -24,7 +24,7 @@ import jazzicon from '@metamask/jazzicon';
 
 
 // GeoIP
-import { lookup, lookupPretty } from 'ipfs-geoip';
+import { lookupIp } from '../services/geoip.service';
 import ReactCountryFlag from "react-country-flag"
 import CheckStarredPeer from "./CheckStarredPeer";
 
@@ -186,8 +186,7 @@ const PeerCard = ({ node, onMetadataUpdate, isVpnConnected = false, connectedPee
       const response = await http.get(`/peer/` + node.peerId + `/info`, { timeout: 5000 });
       if (response.status === 200 && response.data.length >= 1) {
         const ip = response.data[0];
-        const gateways = ['https://ipfs.io', 'https://dweb.link'];
-        const result = await lookup(gateways, ip);
+        const result = await lookupIp(ip);
         const geoIPData = result.country_name + ", " + result.city;
         const countryCodeData = result.country_code;
         const latitudeData = result.latitude;
