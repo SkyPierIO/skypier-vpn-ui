@@ -94,21 +94,6 @@ li {
 	list-style-position: inside;
 }
 
-header {
-	position: fixed;
-	width: 100%;
-}
-
-.main-toolbar{
-	background: #3f325c;
-	background: radial-gradient(circle, #362a52 0%, #121212 98%);
-}
-
-.toolbar-light {
-	background: #fff;
-	background: radial-gradient(circle, #7355b9 0%, rgb(79, 65, 158) 98%);
-}
-
 .MuiDrawer-root {
 	backdrop-filter: blur(8px);
 	background-color: rgba(0, 0, 0, 0.411)!important;

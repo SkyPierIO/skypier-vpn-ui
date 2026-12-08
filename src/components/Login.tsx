@@ -36,7 +36,7 @@ export default function Login() {
                         display: 'flex',
                         justifyContent: 'center',
                         alignItems: 'center',
-                        minHeight: '90vh',
+                        minHeight: 'calc(100dvh - var(--shell-top) - var(--shell-bottom))',
                     }}
                     >
                         <Item>

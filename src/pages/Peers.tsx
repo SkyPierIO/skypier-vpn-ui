@@ -934,8 +934,9 @@ const Peers = () => {
       sx={{
         position: 'relative',
         width: '100%',
-        height: 'calc(100vh - 64px)',
+        height: 'calc(100dvh - var(--shell-top) - var(--shell-bottom))',
         overflow: 'hidden',
+        borderRadius: '26px',
       }}
     >
       {/* Full-screen map or globe background */}
@@ -1062,7 +1063,7 @@ const Peers = () => {
           elevation={8}
           sx={{
             width: "100%",
-            maxHeight: { xs: 'calc(100vh - 200px)', md: 'calc(100vh - 180px)' },
+            maxHeight: { xs: 'calc(100dvh - var(--shell-top) - var(--shell-bottom) - 136px)', md: 'calc(100dvh - var(--shell-top) - var(--shell-bottom) - 116px)' },
             ...(isStacked && { flex: 1, minHeight: 0, maxHeight: "none" }),
             display: 'flex',
             flexDirection: 'column',

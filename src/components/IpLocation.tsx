@@ -75,13 +75,13 @@ export default function NodeDetails() {
   };
   
   useEffect(() => {
+    IpAddr();
     const interval = setInterval(() => {
       IpAddr()
     }, 60000);
     return () => clearInterval(interval);
   }, []);
 
-  IpAddr();
   return (
     <div>  
       <Fab onClick={() => IpAddr()} sx={fabStyle} size="medium" variant="extended">
@@ -93,7 +93,8 @@ export default function NodeDetails() {
         open={snackbarOpen}
         autoHideDuration={6000}
         onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        sx={{ top: 84 }}
       >
         <Alert
           onClose={handleSnackbarClose}
