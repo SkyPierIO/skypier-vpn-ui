@@ -22,7 +22,7 @@ const Host = () => {
           We're working on providing the Skypier Node Host Kit as soon as possible. 
           Stay tuned to our socials to find out when you can become a member of the Skypier network and start earning rewards.
         </Typography>
-        <Stack direction="row" spacing={2} sx={{justifyContent: "center"}}>
+        <Stack direction="row" useFlexGap spacing={1.5} sx={{ justifyContent: "center", flexWrap: "wrap" }}>
           <Button href="https://x.com/SkypierIO" target='blank' variant='outlined' startIcon={<XIcon />}>
             Twitter/X
           </Button>
@@ -38,11 +38,7 @@ const Host = () => {
   }
 
   return (
-    <div>
-      <Typography variant="h4" gutterBottom color="text.primary">
-        <UtilityCard title="📢 Stay tuned!" content={c()}></UtilityCard>
-      </Typography>
-    </div>
+    <UtilityCard title="📢 Stay tuned!" content={c()}></UtilityCard>
   );
 };
 export default Host;

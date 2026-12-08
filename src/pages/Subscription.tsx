@@ -1,7 +1,6 @@
 
 // MUI
-import { styled } from '@mui/material/styles';
-import { Container, Link, Stack, Box, Typography, Paper, Button, Card, CardContent, CardMedia, Chip, Divider, CircularProgress, Alert } from "@mui/material";
+import { Container, Link, Stack, Box, Typography, Button, Card, CardContent, CardMedia, Chip, Divider, CircularProgress, Alert } from "@mui/material";
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import ImageIcon from '@mui/icons-material/Image';
 
@@ -13,7 +12,8 @@ import { Paywall } from "@unlock-protocol/paywall";
 // Wagmi v2
 import { useAccount, useReadContract } from "wagmi";
 import { sepolia } from "viem/chains";
-import ConnectWalletButton from "../components/ConnectWalletButton";
+import { ConnectGate, PurchaseGate } from "../components/MembershipGates";
+import { surface } from "../styles/surfaces";
 
 // React
 import { useState, useEffect } from "react";
@@ -141,7 +141,7 @@ const Subscription = () => {
 
   // User not connected
   if (!isConnected) {
-    return <Connect />;
+    return <ConnectGate />;
   }
 
   // User does not have membership
@@ -152,10 +152,13 @@ const Subscription = () => {
   // All good: user is connected and they have a membership!
   const MembershipContent = () => {
     return (
-      <Container maxWidth="md" sx={{ mt: 4 }}>
-        <Stack spacing={3}>
+      <Container maxWidth="md" sx={{ px: { xs: 0, sm: 2 }, py: { xs: 1, sm: 2 } }}>
+        <Typography variant="h4" color="text.primary" sx={{ fontWeight: 700, fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2rem' }, mb: 3 }}>
+          My subscription
+        </Typography>
+        <Stack spacing={{ xs: 2, md: 3 }}>
           {/* Membership Status */}
-          <Card elevation={3}>
+          <Card elevation={0} sx={surface}>
             <CardContent>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
                 <CheckCircleIcon color="success" fontSize="large" />
@@ -178,7 +181,7 @@ const Subscription = () => {
 
           {/* NFT Information */}
           {tokenId !== undefined && tokenId !== null && (
-            <Card elevation={3}>
+            <Card elevation={0} sx={surface}>
               <CardContent>
                 <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
                   <ImageIcon color="primary" />
@@ -301,7 +304,7 @@ const Subscription = () => {
           )}
 
           {/* Contract Information */}
-          <Card elevation={2}>
+          <Card elevation={0} sx={surface}>
             <CardContent>
               <Typography variant="subtitle2" color="text.secondary" gutterBottom>
                 Contract Details
@@ -320,20 +323,6 @@ const Subscription = () => {
   };
 
   return <MembershipContent />;
-};
-
-/**
- * Connect subcomponent!
- * Uses AppKit's built-in <w3m-button> web component for wallet connection.
- */
-const Connect = () => {
-  return (
-    <section>
-      <p className="mb-4">To continue using the app you need to have a valid membership!</p>
-        {/* AppKit web component — triggers the wallet connection modal */}
-        <ConnectWalletButton />
-      </section>
-  );
 };
 
 /**
@@ -356,51 +345,6 @@ const Checkout = ({ network }: { network: number }) => {
     });
   };
 
-  const Item = styled(Paper)(({ theme }) => ({
-    backgroundColor: theme.palette.mode === 'dark' ? '#1A2027' : '#fff',
-    ...theme.typography.body2,
-    padding: theme.spacing(1),
-    textAlign: 'center',
-    color: theme.palette.text.secondary,
-    flexGrow: 1,
-    maxWidth: 550,
-    minHeight: "20vh"
-  }));
-
-  return (
-    <section>
-      <Container sx={{ textAlign: 'center' }}>
-        <Box
-          sx={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            minHeight: '90vh',
-          }}
-        >
-          <Item>
-            <Stack sx={{ alignItems: 'center', gap: 2, mt: 4, mb: 4 }}>
-              <Typography variant='h4' sx={{ mb: 2 }}>
-                Before accessing our service...
-              </Typography>
-              <Typography variant='subtitle1'>
-                You currently don't have a membership!
-              </Typography>
-              <Typography variant='subtitle1'>
-                To be able to connect to a peer, you need to purchase a Skypier subscription.
-              </Typography>
-              <Button
-                variant="outlined"
-                onClick={() => checkout()}
-                className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
-              >
-                Purchase subscription!
-              </Button>
-            </Stack>
-          </Item>
-        </Box>
-      </Container>
-    </section>
-  );
+  return <PurchaseGate onPurchase={checkout} />;
 };
 export default Subscription;

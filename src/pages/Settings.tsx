@@ -2,6 +2,7 @@ import { useEffect, useState, useContext } from "react";
 import { ColorModeContext } from "../App";
 import { useTheme, alpha } from "@mui/material/styles";
 import http from "../http.common";
+import { RADIUS_INNER, ACCENT_GRADIENT, surface } from "../styles/surfaces";
 
 import { styled } from '@mui/material/styles';
 import FormGroup from '@mui/material/FormGroup';
@@ -100,7 +101,7 @@ const SectionCard = ({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <Card sx={{ borderRadius: 3, overflow: 'hidden' }}>
+    <Card elevation={0} sx={[surface, { overflow: 'hidden' }]}>
       {/* Section header */}
       <Box
         onClick={() => setOpen(o => !o)}
@@ -168,7 +169,7 @@ interface ToggleRowProps {
   color?: string;
 }
 
-const ToggleRow = ({ label, description, checked, onChange, color = '#6366f1' }: ToggleRowProps) => (
+const ToggleRow = ({ label, description, checked, onChange, color = '#8b6be0' }: ToggleRowProps) => (
   <Box
     sx={{
       display: 'flex',
@@ -176,7 +177,7 @@ const ToggleRow = ({ label, description, checked, onChange, color = '#6366f1' }:
       gap: 2,
       px: 2,
       py: 1.5,
-      borderRadius: 2,
+      borderRadius: RADIUS_INNER,
       border: '1px solid',
       borderColor: checked ? alpha(color, 0.3) : 'divider',
       bgcolor: checked ? alpha(color, 0.04) : 'transparent',
@@ -263,7 +264,7 @@ const Settings = () => {
   }, []);
 
   return (
-    <Box sx={{ maxWidth: 900, mx: 'auto', px: { xs: 2, md: 3 }, py: { xs: 2, md: 3 } }}>
+    <Box sx={{ maxWidth: 900, mx: 'auto', px: { xs: 0, sm: 1, md: 2 }, py: { xs: 1, sm: 2 } }}>
 
       {/* ── Page Header ── */}
       <Box sx={{ mb: { xs: 3, md: 4 } }}>
@@ -281,12 +282,12 @@ const Settings = () => {
 
       {/* ── Alerts ── */}
       {successMessage && (
-        <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setSuccessMessage("")}>
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccessMessage("")}>
           {successMessage}
         </Alert>
       )}
       {errorMessage && (
-        <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setErrorMessage("")}>
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setErrorMessage("")}>
           {errorMessage}
         </Alert>
       )}
@@ -298,8 +299,8 @@ const Settings = () => {
           icon={<PaletteIcon />}
           title="Appearance"
           subtitle="Choose your preferred colour theme"
-          color="#6366f1"
-          gradient="linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)"
+          color="#8b6be0"
+          gradient="linear-gradient(135deg, #8b6be0 0%, #5b46b8 100%)"
         >
           <Box
             sx={{
@@ -308,16 +309,16 @@ const Settings = () => {
               gap: 2,
               px: 2,
               py: 1.5,
-              borderRadius: 2,
+              borderRadius: RADIUS_INNER,
               border: '1px solid',
-              borderColor: alpha('#6366f1', 0.2),
-              bgcolor: alpha('#6366f1', 0.04),
+              borderColor: alpha('#8b6be0', 0.2),
+              bgcolor: alpha('#8b6be0', 0.04),
             }}
           >
             <Avatar
               sx={{
-                bgcolor: alpha('#6366f1', 0.12),
-                color: '#6366f1',
+                bgcolor: alpha('#8b6be0', 0.12),
+                color: '#8b6be0',
                 width: 36,
                 height: 36,
               }}
@@ -366,8 +367,7 @@ const Settings = () => {
                     onChange={(e) => handleConfigChange('nickname', e.target.value)}
                     fullWidth
                     helperText="A friendly name for your Skypier node"
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                  />
+                                      />
                 </Stack>
               </Box>
 
@@ -386,8 +386,7 @@ const Settings = () => {
                   select
                   slotProps={{ select: { native: true } }}
                   helperText="Set the verbosity of logs"
-                  sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                >
+                                  >
                   <option value="debug">Debug</option>
                   <option value="info">Info</option>
                   <option value="warn">Warn</option>
@@ -408,7 +407,7 @@ const Settings = () => {
                     description="Allow advertising of private network addresses"
                     checked={config.advertisePrivateAddresses || false}
                     onChange={(val) => handleConfigChange('advertisePrivateAddresses', val)}
-                    color="#6366f1"
+                    color="#8b6be0"
                   />
                   <ToggleRow
                     label="Swagger API Documentation"
@@ -444,8 +443,7 @@ const Settings = () => {
                     onChange={(e) => handleConfigChange('profilingPort', parseInt(e.target.value) || 6060)}
                     fullWidth
                     helperText="Port for the profiling server"
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                  />
+                                      />
                 </>
               )}
 
@@ -461,7 +459,7 @@ const Settings = () => {
                     variant={showRawJson ? "filled" : "outlined"}
                     color="primary"
                     size="small"
-                    sx={{ borderRadius: 1.5 }}
+                    sx={{ borderRadius: '999px' }}
                   />
                   <Typography variant="caption" color="text.secondary">
                     Advanced users only
@@ -477,7 +475,6 @@ const Settings = () => {
                     fullWidth
                     sx={{
                       '& textarea': { fontFamily: 'monospace', fontSize: '0.875rem' },
-                      '& .MuiOutlinedInput-root': { borderRadius: 2 },
                     }}
                     helperText="Edit the raw JSON configuration (be careful!)"
                   />
@@ -492,19 +489,7 @@ const Settings = () => {
                   onClick={updateConfig}
                   disabled={isSaving}
                   size="large"
-                  sx={{
-                    background: 'linear-gradient(135deg, #f6547d 0%, #ec4899 100%)',
-                    boxShadow: `0 4px 14px ${alpha('#f6547d', 0.4)}`,
-                    borderRadius: 2,
-                    fontWeight: 700,
-                    textTransform: 'none',
-                    px: 3,
-                    '&:hover': {
-                      background: 'linear-gradient(135deg, #e8456e 0%, #db2777 100%)',
-                      boxShadow: `0 6px 20px ${alpha('#f6547d', 0.5)}`,
-                    },
-                    '&:disabled': { opacity: 0.6 },
-                  }}
+                  sx={{ color: '#fff', background: ACCENT_GRADIENT, px: 3, '&.Mui-disabled': { opacity: 0.6, color: '#fff' } }}
                 >
                   {isSaving ? 'Saving…' : 'Save Configuration'}
                 </Button>
@@ -515,17 +500,6 @@ const Settings = () => {
                   onClick={fetchConfig}
                   disabled={isSaving}
                   size="large"
-                  sx={{
-                    borderRadius: 2,
-                    fontWeight: 600,
-                    textTransform: 'none',
-                    borderColor: alpha('#f6547d', 0.4),
-                    color: '#f6547d',
-                    '&:hover': {
-                      borderColor: '#f6547d',
-                      bgcolor: alpha('#f6547d', 0.06),
-                    },
-                  }}
                 >
                   Reset
                 </Button>
@@ -562,7 +536,7 @@ const Settings = () => {
                 gap: 2,
                 px: 2,
                 py: 1.5,
-                borderRadius: 2,
+                borderRadius: RADIUS_INNER,
                 textDecoration: 'none',
                 border: '1px solid',
                 borderColor: config?.swaggerEnabled ? alpha('#10b981', 0.3) : 'divider',

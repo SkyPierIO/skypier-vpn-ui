@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { geoDistance, geoEquirectangular, geoInterpolate, geoPath } from 'd3-geo';
-import * as topojson from 'topojson-client';
+import { geoDistance, geoInterpolate } from 'd3-geo';
 import { Box, useMediaQuery, useTheme } from '@mui/material';
+import { buildLandMask, createGlobeRenderer } from './globeRenderer';
 
 interface PeerLocation {
   peerId: string;
@@ -21,7 +21,6 @@ interface PeerGlobeProps {
 type LonLat = [number, number];
 
 const RAD = Math.PI / 180;
-const DOT_SPACING = 1.8; // degrees between land dots
 const AUTO_SPIN = 4; // degrees per second
 const MAX_TILT = 60;
 const PANEL_WIDTH = 440; // space taken by the floating peer list on wide screens
@@ -38,38 +37,6 @@ const project = ([lon, lat]: LonLat, [lon0, lat0]: LonLat) => {
     y: Math.cos(phi0) * Math.sin(phi) - Math.sin(phi0) * Math.cos(phi) * Math.cos(delta),
     z: Math.sin(phi0) * Math.sin(phi) + Math.cos(phi0) * Math.cos(phi) * Math.cos(delta),
   };
-};
-
-// Rasterise the land masses once, then keep the grid points that fall on land.
-const buildLandDots = (world: any): LonLat[] => {
-  const width = 720;
-  const height = 360;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return [];
-
-  const projection = geoEquirectangular()
-    .scale(width / (2 * Math.PI))
-    .translate([width / 2, height / 2]);
-  ctx.beginPath();
-  geoPath(projection, ctx)(topojson.feature(world, world.objects.countries) as any);
-  ctx.fill();
-  const { data } = ctx.getImageData(0, 0, width, height);
-
-  const dots: LonLat[] = [];
-  for (let lat = -90 + DOT_SPACING; lat < 90; lat += DOT_SPACING) {
-    // Fewer dots near the poles so the density stays even.
-    const count = Math.floor((360 * Math.cos(lat * RAD)) / DOT_SPACING);
-    for (let i = 0; i < count; i++) {
-      const lon = -180 + ((i + 0.5) * 360) / count;
-      const px = Math.floor(((lon + 180) / 360) * width);
-      const py = Math.floor(((90 - lat) / 180) * height);
-      if (data[(py * width + px) * 4 + 3] > 127) dots.push([lon, lat]);
-    }
-  }
-  return dots;
 };
 
 const groupByLocation = (peers: PeerLocation[]) => {
@@ -90,7 +57,8 @@ const PeerGlobe = (props: PeerGlobeProps) => {
   const hasSidePanel = useMediaQuery(theme.breakpoints.up('md'));
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [dots, setDots] = useState<LonLat[]>([]);
+  const sphereRef = useRef<HTMLCanvasElement>(null);
+  const [mask, setMask] = useState<HTMLCanvasElement | null>(null);
 
   // The animation loop reads the latest values from refs so it never restarts on re-render.
   const propsRef = useRef(props);
@@ -103,10 +71,10 @@ const PeerGlobe = (props: PeerGlobeProps) => {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json')
       .then((response) => response.json())
       .then((world) => {
-        if (!cancelled) setDots(buildLandDots(world));
+        if (!cancelled) setMask(buildLandMask(world));
       })
       .catch((error) => console.error('Failed to load world map data:', error));
     return () => {
@@ -144,25 +112,24 @@ const PeerGlobe = (props: PeerGlobeProps) => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
     const ctx = canvas?.getContext('2d');
-    if (!canvas || !container || !ctx) return;
+    const sphere = sphereRef.current;
+    if (!canvas || !sphere || !container || !ctx || !mask) return;
+    const renderer = createGlobeRenderer(sphere, mask, isDark);
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let width = 0;
     let height = 0;
     const resize = () => {
       ({ width, height } = container.getBoundingClientRect());
-      const ratio = window.devicePixelRatio || 1;
-      canvas.width = width * ratio;
-      canvas.height = height * ratio;
+      // Capped: the shader runs for every pixel.
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = sphere.width = width * ratio;
+      canvas.height = sphere.height = height * ratio;
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     };
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(container);
-
-    const colors = isDark
-      ? { core: '#2a1a4a', edge: '#0f081f', halo: '168, 108, 255', dot: '196, 167, 255' }
-      : { core: '#ffffff', edge: '#e4d8f5', halo: '147, 97, 220', dot: '99, 71, 140' };
 
     let frame = 0;
     let last = performance.now();
@@ -194,36 +161,8 @@ const PeerGlobe = (props: PeerGlobeProps) => {
       const radius = Math.max(0, Math.min(width - inset, height) * 0.42);
       ctx.clearRect(0, 0, width, height);
 
-      // Atmosphere
-      const halo = ctx.createRadialGradient(cx, cy, radius * 0.95, cx, cy, radius * 1.18);
-      halo.addColorStop(0, `rgba(${colors.halo}, 0.35)`);
-      halo.addColorStop(1, `rgba(${colors.halo}, 0)`);
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius * 1.18, 0, 2 * Math.PI);
-      ctx.fill();
-
-      // Sphere, lit from the top left
-      const body = ctx.createRadialGradient(
-        cx - radius * 0.4, cy - radius * 0.45, radius * 0.1, cx, cy, radius,
-      );
-      body.addColorStop(0, colors.core);
-      body.addColorStop(1, colors.edge);
-      ctx.fillStyle = body;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
-      ctx.fill();
-
-      // Land dots, fading towards the limb
-      const dotRadius = radius * DOT_SPACING * RAD * 0.28;
-      dots.forEach((dot) => {
-        const { x, y, z } = project(dot, view);
-        if (z <= 0) return;
-        ctx.fillStyle = `rgba(${colors.dot}, ${0.15 + 0.65 * z})`;
-        ctx.beginPath();
-        ctx.arc(cx + x * radius, cy - y * radius, dotRadius * (0.5 + 0.5 * z), 0, 2 * Math.PI);
-        ctx.fill();
-      });
+      const ratio = canvas.width / (width || 1);
+      renderer?.render(cx * ratio, cy * ratio, radius * ratio, view);
 
       const pulse = reducedMotion ? 0.5 : (now % 1600) / 1600;
       const drawMarker = (x: number, y: number, r: number, color: string, ring: boolean) => {
@@ -236,12 +175,15 @@ const PeerGlobe = (props: PeerGlobeProps) => {
           ctx.stroke();
           ctx.globalAlpha = 1;
         }
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
         ctx.fillStyle = color;
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 2 * Math.PI);
         ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
         ctx.stroke();
       };
 
@@ -255,7 +197,21 @@ const PeerGlobe = (props: PeerGlobeProps) => {
         const px = cx + x * radius;
         const py = cy - y * radius;
         const r = 4 + Math.min(group.length - 1, 4);
-        drawMarker(px, py, r, isConnected ? '#f59e0b' : isSelected ? '#059669' : '#10b981', isConnected || isSelected);
+        const color = isConnected ? '#f59e0b' : isSelected ? '#059669' : '#10b981';
+        // Beam rising from the surface, taller where there are more peers.
+        const lift = 1.08 + Math.min(group.length - 1, 4) * 0.025;
+        const tipX = cx + x * lift * radius;
+        const tipY = cy - y * lift * radius;
+        const beam = ctx.createLinearGradient(px, py, tipX, tipY);
+        beam.addColorStop(0, color);
+        beam.addColorStop(1, `${color}00`);
+        ctx.strokeStyle = beam;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        drawMarker(px, py, r, color, isConnected || isSelected);
         markersRef.current.push({ x: px, y: py, r, peers: group });
       });
 
@@ -282,6 +238,8 @@ const PeerGlobe = (props: PeerGlobeProps) => {
             ctx.strokeStyle = color;
             ctx.lineWidth = lineWidth;
             ctx.lineCap = 'round';
+            ctx.shadowColor = '#f59e0b';
+            ctx.shadowBlur = 12;
             ctx.beginPath();
             let penDown = false;
             for (let i = 0; i <= 64; i++) {
@@ -293,6 +251,7 @@ const PeerGlobe = (props: PeerGlobeProps) => {
               penDown = point.visible;
             }
             ctx.stroke();
+            ctx.shadowBlur = 0;
           };
           drawArc(0, 1, 'rgba(245, 158, 11, 0.55)', 2);
           // A brighter segment travelling from the client to the node
@@ -310,8 +269,9 @@ const PeerGlobe = (props: PeerGlobeProps) => {
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
+      renderer?.dispose();
     };
-  }, [dots, isDark, hasSidePanel]);
+  }, [mask, isDark, hasSidePanel]);
 
   const markerAt = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -358,7 +318,12 @@ const PeerGlobe = (props: PeerGlobeProps) => {
   };
 
   return (
-    <Box ref={containerRef} sx={{ width: '100%', height: '100%', overflow: 'hidden' }}>
+    <Box ref={containerRef} sx={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+      <canvas
+        ref={sphereRef}
+        aria-hidden
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+      />
       <canvas
         ref={canvasRef}
         role="img"
@@ -368,7 +333,7 @@ const PeerGlobe = (props: PeerGlobeProps) => {
         onPointerUp={handlePointerUp}
         onPointerCancel={() => (dragRef.current = null)}
         onPointerLeave={() => (hoveringRef.current = false)}
-        style={{ display: 'block', width: '100%', height: '100%', cursor: 'grab', touchAction: 'none' }}
+        style={{ position: 'relative', display: 'block', width: '100%', height: '100%', cursor: 'grab', touchAction: 'none' }}
       />
     </Box>
   );

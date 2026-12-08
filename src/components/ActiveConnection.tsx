@@ -14,6 +14,7 @@ import SecurityIcon from '@mui/icons-material/Security';
 import ReactCountryFlag from 'react-country-flag';
 import jazzicon from '@metamask/jazzicon';
 import http from '../http.common';
+import { RADIUS } from '../styles/surfaces';
 
 interface PeerInfo {
   peerId: string;
@@ -87,10 +88,10 @@ const ActiveConnection = ({ peer, onDisconnect }: ActiveConnectionProps) => {
   return (
     <Card
       sx={{
-        mb: 3,
         background: `linear-gradient(135deg, ${alpha('#10b981', 0.9)} 0%, ${alpha('#059669', 0.95)} 100%)`,
         color: 'white',
-        borderRadius: 3,
+        borderRadius: RADIUS,
+        border: '1px solid rgba(255,255,255,0.14)',
         position: 'relative',
         overflow: 'hidden',
       }}
@@ -222,7 +223,8 @@ const ActiveConnection = ({ peer, onDisconnect }: ActiveConnectionProps) => {
               fontWeight: 700,
               px: 3,
               py: 1,
-              borderRadius: 2,
+              borderRadius: '999px',
+              flexShrink: 0,
               textTransform: 'none',
               '&:hover': {
                 bgcolor: alpha('#fff', 0.9),
